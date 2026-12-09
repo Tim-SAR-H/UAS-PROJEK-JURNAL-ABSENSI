@@ -4,13 +4,18 @@ import '../models/user_model.dart';
 class ApiService {
   static const String _apiKey = 'reqres-free-v1';
 
-  final Dio _dio = Dio(
-    BaseOptions(
-      baseUrl: 'https://reqres.in/api',
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
-    ),
-  );
+  /// Dio bisa disuntikkan dari luar (untuk test); default memakai konfigurasi Reqres.
+  ApiService({Dio? dio})
+      : _dio = dio ??
+            Dio(
+              BaseOptions(
+                baseUrl: 'https://reqres.in/api',
+                connectTimeout: const Duration(seconds: 10),
+                receiveTimeout: const Duration(seconds: 10),
+              ),
+            );
+
+  final Dio _dio;
 
   /// Fetch daftar pengguna / mahasiswa dari ReqRes API (P02 & P03)
   /// Menggunakan Future (Spesifikasi Async P01 & P02)
@@ -33,23 +38,6 @@ class ApiService {
       throw Exception(_friendlyMessage(e));
     } catch (e) {
       throw Exception('Terjadi kesalahan tidak terduga: $e');
-    }
-  }
-
-  /// Fetch detail satu mahasiswa berdasarkan ID
-  Future<UserModel> fetchUserById(int id) async {
-    try {
-      final response = await _dio.get(
-        '/users/$id',
-        options: Options(headers: {'x-api-key': _apiKey}),
-      );
-
-      final data = response.data['data'] as Map<String, dynamic>;
-      return UserModel.fromJson(data);
-    } on DioException catch (e) {
-      throw Exception(_friendlyMessage(e));
-    } catch (e) {
-      throw Exception('Gagal memuat detail mahasiswa: $e');
     }
   }
 

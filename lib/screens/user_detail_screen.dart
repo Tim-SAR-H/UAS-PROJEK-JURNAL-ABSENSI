@@ -5,140 +5,45 @@ import '../models/journal_model.dart';
 import '../models/user_model.dart';
 import '../providers/journal_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/journal_form_dialog.dart';
+import '../widgets/save_feedback.dart';
 
 class UserDetailScreen extends StatelessWidget {
   final UserModel user;
 
   const UserDetailScreen({super.key, required this.user});
 
-  void _showAddJournalDialog(BuildContext context) {
-    final noteController = TextEditingController();
-    String selectedStatus = 'Hadir';
-    final formKey = GlobalKey<FormState>();
+  Future<void> _showAddJournalDialog(BuildContext context) async {
+    final provider = context.read<JournalProvider>();
+    final messenger = ScaffoldMessenger.of(context);
 
-    showDialog(
+    final result = await showModalBottomSheet<JournalFormResult>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (dialogCtx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Row(
-            children: [
-              const Icon(Icons.playlist_add_check_rounded, color: AppTheme.primaryColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Absensi: ${user.firstName}',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'NIM: ${user.simulatedNim}',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
-                ),
-                const SizedBox(height: 12),
-                const Text('Pilih Status:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  children: ['Hadir', 'Sakit', 'Izin', 'Alpa'].map((status) {
-                    final isSelected = selectedStatus.toUpperCase() == status.toUpperCase();
-                    return ChoiceChip(
-                      label: Text(
-                        status,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.black87,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      selected: isSelected,
-                      selectedColor: _statusColor(status),
-                      onSelected: (selected) {
-                        if (selected) {
-                          setDialogState(() {
-                            selectedStatus = status;
-                          });
-                        }
-                      },
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: noteController,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Keterangan',
-                    hintText: 'Misal: Tepat waktu atau surat dokter',
-                  ),
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Keterangan wajib diisi';
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                final provider = Provider.of<JournalProvider>(context, listen: false);
-                final scaffoldMessenger = ScaffoldMessenger.of(context);
-                Navigator.pop(ctx);
-                try {
-                  await provider.addJournal(
-                    nim: user.simulatedNim,
-                    status: selectedStatus,
-                    note: noteController.text.trim(),
-                  );
-                  if (context.mounted) {
-                    scaffoldMessenger.showSnackBar(
-                      SnackBar(content: Text('Absensi untuk ${user.fullName} berhasil disimpan!')),
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    scaffoldMessenger.showSnackBar(
-                      SnackBar(content: Text('Gagal menyimpan: $e')),
-                    );
-                  }
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => JournalFormDialog(
+        fixedNim: '${user.simulatedNim} - ${user.fullName}',
+        studentName: user.firstName,
+        sessionName: provider.selectedSession,
       ),
     );
-  }
+    if (result == null || !context.mounted) return;
 
-  Color _statusColor(String status) {
-    switch (status.toUpperCase()) {
-      case 'HADIR':
-        return AppTheme.hadirText;
-      case 'SAKIT':
-        return AppTheme.sakitText;
-      case 'IZIN':
-        return AppTheme.izinText;
-      case 'ALPA':
-        return AppTheme.alpaText;
-      default:
-        return AppTheme.primaryColor;
+    try {
+      await provider.addJournal(
+        nim: result.nim,
+        status: result.status,
+        note: result.note,
+        session: provider.selectedSession,
+      );
+      if (!context.mounted) return;
+      await showSavedFeedback(
+        context,
+        'Absensi ${user.fullName} tercatat: ${result.status}',
+      );
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Bad state: ', '');
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
     }
   }
 
@@ -147,170 +52,211 @@ class UserDetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Detail Mahasiswa (API)'),
+        title: const Text('Detail Mahasiswa'),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppTheme.borderColor),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            // Profil Utama Mahasiswa
+            // Kartu Profil Utama Mahasiswa
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0A000000),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
-                  ),
-                ],
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.borderColor),
+                boxShadow: AppTheme.cardShadow,
               ),
               child: Column(
                 children: [
-                  // Avatar Mahasiswa
                   Hero(
                     tag: 'avatar_${user.id}',
                     child: Container(
+                      padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppTheme.primaryColor, width: 3),
+                        border: Border.all(
+                          color: AppTheme.primaryColor,
+                          width: 2.5,
+                        ),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x332962FF),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
+                            color: Color(0x263B5BDB),
+                            blurRadius: 14,
+                            offset: Offset(0, 5),
                           ),
                         ],
                       ),
                       child: CircleAvatar(
                         radius: 46,
-                        backgroundColor: Colors.grey.shade200,
-                        backgroundImage: NetworkImage(user.avatar),
-                        onBackgroundImageError: (exception, stackTrace) {},
+                        backgroundColor: AppTheme.surfaceMuted,
+                        backgroundImage: user.avatar.isEmpty
+                            ? null
+                            : NetworkImage(user.avatar),
+                        onBackgroundImageError:
+                            user.avatar.isEmpty ? null : (_, _) {},
                         child: user.avatar.isEmpty
-                            ? const Icon(Icons.person, size: 46)
+                            ? const Icon(
+                                Icons.person_rounded,
+                                size: 46,
+                                color: AppTheme.inkSecondary,
+                              )
                             : null,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Nama Lengkap
-                  Text(
-                    user.fullName,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-
-                  // NIM
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryLight,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'NIM: ${user.simulatedNim}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  const Divider(),
-                  const SizedBox(height: 12),
+                  Text(
+                    user.fullName,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: AppTheme.inkPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
 
-                  // Metadata Info
-                  _infoRow(Icons.email_outlined, 'Email', user.email),
-                  const SizedBox(height: 8),
-                  _infoRow(Icons.numbers_outlined, 'API Reqres ID', '#${user.id}'),
-                  const SizedBox(height: 8),
-                  _infoRow(Icons.school_outlined, 'Institusi', 'ISB Atma Luhur Pangkalpinang'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryLight,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'NIM ${user.simulatedNim}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
 
+                  // Blok Metadata Info
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppTheme.scaffoldBackground,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.borderColor),
+                    ),
+                    child: Column(
+                      children: [
+                        _infoRow(Icons.mail_outline_rounded, 'Email', user.email),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Divider(height: 1, color: AppTheme.borderColor),
+                        ),
+                        _infoRow(
+                          Icons.tag_rounded,
+                          'ID ReqRes',
+                          '#${user.id}',
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Divider(height: 1, color: AppTheme.borderColor),
+                        ),
+                        _infoRow(
+                          Icons.school_outlined,
+                          'Institusi',
+                          'ISB Atma Luhur Pangkalpinang',
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 20),
 
-                  // Tombol Cepat Catat Absensi
                   SizedBox(
                     width: double.infinity,
+                    height: 50,
                     child: ElevatedButton.icon(
                       onPressed: () => _showAddJournalDialog(context),
-                      icon: const Icon(Icons.add_task_rounded),
-                      label: const Text('Catat Absensi Mahasiswa Ini'),
+                      icon: const Icon(Icons.add_task_rounded, size: 20),
+                      label: const Text('Catat Absensi'),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-            // Riwayat Absensi Terkait Mahasiswa Ini di Firestore
+            // Riwayat Absensi Mahasiswa di Firestore
             Consumer<JournalProvider>(
               builder: (context, journalProvider, _) {
                 final studentRecords = journalProvider.journals
-                    .where((j) => j.nim == user.simulatedNim)
+                    .where((j) => j.nim.contains(user.simulatedNim))
                     .toList();
 
                 return Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(18.0),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade200),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppTheme.borderColor),
+                    boxShadow: AppTheme.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Riwayat Kehadiran (Firestore)',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E293B),
+                          const Expanded(
+                            child: Text(
+                              'Riwayat Kehadiran',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.inkPrimary,
+                              ),
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
+                              color: AppTheme.surfaceMuted,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              '${studentRecords.length} Catatan',
-                              style: TextStyle(
+                              '${studentRecords.length} catatan',
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade700,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                                color: AppTheme.inkSecondary,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
 
                       if (studentRecords.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16.0),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
                           child: Center(
                             child: Text(
                               'Belum ada riwayat absensi untuk mahasiswa ini.',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Colors.grey.shade500,
+                                color: AppTheme.inkMuted,
                               ),
                             ),
                           ),
@@ -320,11 +266,12 @@ class UserDetailScreen extends StatelessWidget {
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: studentRecords.length,
-                          separatorBuilder: (context, index) => const Divider(height: 16),
-                          itemBuilder: (context, index) {
-                            final record = studentRecords[index];
-                            return _buildRecordItem(record);
-                          },
+                          separatorBuilder: (_, _) => const Divider(
+                            height: 20,
+                            color: AppTheme.borderColor,
+                          ),
+                          itemBuilder: (_, index) =>
+                              _buildRecordItem(studentRecords[index]),
                         ),
                     ],
                   ),
@@ -340,19 +287,21 @@ class UserDetailScreen extends StatelessWidget {
   Widget _infoRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: Colors.grey.shade600),
+        Icon(icon, size: 17, color: AppTheme.inkSecondary),
         const SizedBox(width: 10),
         Text(
-          '$label: ',
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+          label,
+          style: const TextStyle(fontSize: 13, color: AppTheme.inkSecondary),
         ),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             value,
+            textAlign: TextAlign.right,
             style: const TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF1E293B),
+              fontWeight: FontWeight.w700,
+              color: AppTheme.inkPrimary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -362,40 +311,64 @@ class UserDetailScreen extends StatelessWidget {
   }
 
   Widget _buildRecordItem(JournalModel record) {
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: record.badgeBgColor,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            record.status.toUpperCase(),
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: record.badgeTextColor,
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: record.badgeBgColor,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                record.status,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: record.badgeTextColor,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                record.session,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+            ),
+            Text(
+              record.formattedTimeWib,
+              style: const TextStyle(
+                fontSize: 11,
+                fontFeatures: [FontFeature.tabularFigures()],
+                color: AppTheme.inkMuted,
+              ),
+            ),
+          ],
+        ),
+        if (record.note.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            record.note,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: AppTheme.inkPrimary,
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                record.note,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                record.formattedDate,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-              ),
-            ],
-          ),
+        ],
+        const SizedBox(height: 3),
+        Text(
+          record.formattedDate,
+          style: const TextStyle(fontSize: 11, color: AppTheme.inkMuted),
         ),
       ],
     );

@@ -3,8 +3,13 @@ import '../models/user_model.dart';
 import '../services/api_service.dart';
 import 'view_state.dart';
 
-class DataProvider extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
+/// Provider data mahasiswa dari REST API Reqres (P02 & P03).
+/// Dulu bernama DataProvider; diganti ApiProvider sesuai istilah soal UAS.
+class ApiProvider extends ChangeNotifier {
+  /// ApiService bisa diganti versi palsu saat unit test (pola Materi P09).
+  ApiProvider({ApiService? apiService}) : _apiService = apiService ?? ApiService();
+
+  final ApiService _apiService;
 
   ViewState _state = ViewState.initial;
   List<UserModel> _users = [];
@@ -14,8 +19,7 @@ class DataProvider extends ChangeNotifier {
   List<UserModel> get users => _users;
   String get errorMessage => _errorMessage;
 
-  /// Memuat daftar pengguna / mahasiswa dari Reqres API (P02 & P03)
-  /// Menggunakan Future dan pola ViewState
+  /// Memuat daftar mahasiswa memakai Future dan pola ViewState.
   Future<void> loadUsers({String? token}) async {
     _state = ViewState.loading;
     _errorMessage = '';
@@ -23,12 +27,8 @@ class DataProvider extends ChangeNotifier {
 
     try {
       final result = await _apiService.fetchUsers(token: token);
-      if (result.isEmpty) {
-        _state = ViewState.empty;
-      } else {
-        _users = result;
-        _state = ViewState.loaded;
-      }
+      _users = result;
+      _state = result.isEmpty ? ViewState.empty : ViewState.loaded;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
       _state = ViewState.error;
@@ -36,8 +36,6 @@ class DataProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Memuat ulang data API
-  Future<void> refreshUsers() async {
-    await loadUsers();
-  }
+  /// Memuat ulang data API (tarik untuk menyegarkan)
+  Future<void> refreshUsers() => loadUsers();
 }

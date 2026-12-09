@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Wajib untuk versi release: Firebase dan Reqres butuh internet (Materi P11) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Dipakai fitur getar lewat Platform Channel (Materi P10) -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
+
     <application
-        android:label="pmp_003"
+        android:label="Jurnal Absensi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

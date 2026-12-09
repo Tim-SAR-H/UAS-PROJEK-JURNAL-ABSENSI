@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "pmp_003" "\0"
+            VALUE "CompanyName", "Kelompok TA5J" "\0"
+            VALUE "FileDescription", "Jurnal Absensi" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "pmp_003" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "pmp_003.exe" "\0"
-            VALUE "ProductName", "pmp_003" "\0"
+            VALUE "InternalName", "jurnal_absensi" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Kelompok TA5J. All rights reserved." "\0"
+            VALUE "OriginalFilename", "jurnal_absensi.exe" "\0"
+            VALUE "ProductName", "Jurnal Absensi" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

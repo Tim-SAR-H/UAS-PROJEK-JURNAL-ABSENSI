@@ -23,16 +23,6 @@ class UserModel {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'email': email,
-      'first_name': firstName,
-      'last_name': lastName,
-      'avatar': avatar,
-    };
-  }
-
   String get fullName => '$firstName $lastName';
 
   /// Format NIM mahasiswa Atma Luhur yang ditautkan ke ID Reqres

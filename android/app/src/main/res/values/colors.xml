@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sama dengan AppTheme.scaffoldBackground, supaya splash native menyatu dengan splash Flutter -->
+    <color name="splash_background">#F7F9FC</color>
+	<color name="ic_launcher_background">#2962FF</color>
+</resources>

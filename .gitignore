@@ -48,3 +48,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Signing release (Materi P11): jangan pernah di-commit
+android/key.properties
+*.jks
+*.keystore

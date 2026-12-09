@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_model.dart';
-import '../providers/data_provider.dart';
+import '../providers/api_provider.dart';
 import '../providers/view_state.dart';
 import '../theme/app_theme.dart';
 import 'user_detail_screen.dart';
@@ -23,10 +23,9 @@ class _UserListScreenState extends State<UserListScreen> {
   @override
   void initState() {
     super.initState();
-    // Memuat data dari REST API Reqres via Dio (Spesifikasi P02 & P03)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        final provider = Provider.of<DataProvider>(context, listen: false);
+        final provider = Provider.of<ApiProvider>(context, listen: false);
         if (provider.users.isEmpty) {
           provider.loadUsers();
         }
@@ -42,99 +41,146 @@ class _UserListScreenState extends State<UserListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final apiProvider = context.watch<ApiProvider>();
+
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        title: Text(widget.isPickerMode ? 'Pilih Mahasiswa' : 'Daftar Mahasiswa (API)'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Reload API',
-            onPressed: () {
-              Provider.of<DataProvider>(context, listen: false).loadUsers();
-            },
-          ),
-        ],
-      ),
-      body: Consumer<DataProvider>(
-        builder: (context, dataProvider, _) {
-          return Column(
-            children: [
-              // Header Info Banner
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                color: AppTheme.primaryLight,
-                child: Row(
-                  children: [
-                    const Icon(Icons.cloud_sync_outlined, size: 20, color: AppTheme.primaryColor),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Sumber Data: Reqres.in REST API (Dio GET + Header x-api-key)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.blue.shade900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      appBar: widget.isPickerMode
+          ? AppBar(
+              title: const Text('Pilih Mahasiswa'),
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(height: 1, color: AppTheme.borderColor),
               ),
-
-              // Search Bar
-              Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    setState(() {
-                      _searchQuery = val.trim();
-                    });
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Cari nama atau NIM mahasiswa...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    isDense: true,
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                              });
-                            },
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-
-              // Content based on ViewState
-              Expanded(
-                child: _buildBody(dataProvider),
-              ),
-            ],
-          );
-        },
+            )
+          : null,
+      body: SafeArea(
+        top: !widget.isPickerMode,
+        child: Column(
+          children: [
+            if (!widget.isPickerMode) _buildHeader(apiProvider),
+            _buildSearchBar(),
+            Expanded(child: _buildBody(apiProvider)),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildBody(DataProvider provider) {
+  Widget _buildHeader(ApiProvider provider) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Daftar Mahasiswa',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: AppTheme.inkPrimary,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Data referensi dari ReqRes REST API',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.inkSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tooltip(
+            message: 'Muat ulang API',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: provider.refreshUsers,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.borderColor),
+                ),
+                child: const Icon(
+                  Icons.refresh_rounded,
+                  size: 19,
+                  color: AppTheme.inkPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        widget.isPickerMode ? 14 : 2,
+        20,
+        12,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: AppTheme.cardShadow,
+        ),
+        child: TextField(
+          controller: _searchController,
+          onChanged: (v) => setState(() => _searchQuery = v.trim()),
+          decoration: InputDecoration(
+            isDense: true,
+            fillColor: Colors.white,
+            hintText: 'Cari nama, NIM, atau email mahasiswa...',
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              size: 20,
+              color: AppTheme.inkMuted,
+            ),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(
+                      Icons.clear_rounded,
+                      size: 18,
+                      color: AppTheme.inkSecondary,
+                    ),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                  )
+                : null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(ApiProvider provider) {
     switch (provider.state) {
       case ViewState.loading:
+      case ViewState.initial:
         return const Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 12),
+              CircularProgressIndicator(color: AppTheme.primaryColor),
+              SizedBox(height: 14),
               Text(
                 'Mengambil data mahasiswa via Dio...',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: AppTheme.inkSecondary, fontSize: 13),
               ),
             ],
           ),
@@ -143,27 +189,39 @@ class _UserListScreenState extends State<UserListScreen> {
       case ViewState.error:
         return Center(
           child: Padding(
-            padding: const EdgeInsets.all(24.0),
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline_rounded, size: 52, color: Colors.redAccent),
+                const Icon(
+                  Icons.wifi_off_rounded,
+                  size: 52,
+                  color: AppTheme.alpaText,
+                ),
                 const SizedBox(height: 12),
                 const Text(
                   'Gagal Mengambil Data API',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.inkPrimary,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   provider.errorMessage,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.grey, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppTheme.inkSecondary,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 ElevatedButton.icon(
                   onPressed: () => provider.loadUsers(),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('Coba Lagi (Retry)'),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Coba Lagi'),
                 ),
               ],
             ),
@@ -172,13 +230,30 @@ class _UserListScreenState extends State<UserListScreen> {
 
       case ViewState.empty:
         return const Center(
-          child: Text('Tidak ada data pengguna yang ditemukan.'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.group_off_outlined,
+                size: 48,
+                color: AppTheme.inkMuted,
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Belum ada data mahasiswa dari API.',
+                style: TextStyle(
+                  color: AppTheme.inkSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         );
 
       case ViewState.loaded:
-        final allUsers = provider.users;
-        final filteredUsers = allUsers.where((u) {
-          final query = _searchQuery.toLowerCase();
+        final query = _searchQuery.toLowerCase();
+        final filteredUsers = provider.users.where((u) {
+          if (query.isEmpty) return true;
           return u.fullName.toLowerCase().contains(query) ||
               u.simulatedNim.toLowerCase().contains(query) ||
               u.email.toLowerCase().contains(query);
@@ -187,85 +262,64 @@ class _UserListScreenState extends State<UserListScreen> {
         if (filteredUsers.isEmpty) {
           return const Center(
             child: Text(
-              'Tidak ada mahasiswa yang sesuai pencarian.',
-              style: TextStyle(color: Colors.grey),
+              'Tidak ada mahasiswa yang cocok.',
+              style: TextStyle(color: AppTheme.inkSecondary),
             ),
           );
         }
 
         return RefreshIndicator(
+          color: AppTheme.primaryColor,
           onRefresh: () => provider.refreshUsers(),
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 24),
             itemCount: filteredUsers.length,
-            itemBuilder: (context, index) {
-              final user = filteredUsers[index];
-              return _buildUserCard(user);
-            },
+            itemBuilder: (context, index) => _buildUserCard(filteredUsers[index]),
           ),
         );
-
-      default:
-        return const SizedBox.shrink();
     }
   }
 
-  Widget _buildUserCard(UserModel user) {
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.grey.shade200),
+  /// Animasi HERO (Materi P12): tag sama antara daftar dan detail.
+  Widget _buildAvatar(UserModel user) {
+    final avatar = Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: AppTheme.primaryColor.withValues(alpha: 0.25),
+          width: 1.5,
+        ),
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        leading: CircleAvatar(
-          radius: 24,
-          backgroundColor: Colors.grey.shade200,
-          backgroundImage: NetworkImage(user.avatar),
-          onBackgroundImageError: (exception, stackTrace) {},
-          child: user.avatar.isEmpty ? const Icon(Icons.person) : null,
-        ),
-        title: Text(
-          user.fullName,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 2),
-            Text(
-              'NIM: ${user.simulatedNim}',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              user.email,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-            ),
-          ],
-        ),
-        trailing: widget.isPickerMode
-            ? ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: () {
-                  Navigator.pop(context, user.simulatedNim);
-                },
-                child: const Text('Pilih'),
-              )
-            : const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+      child: CircleAvatar(
+        radius: 23,
+        backgroundColor: AppTheme.surfaceMuted,
+        backgroundImage: user.avatar.isEmpty ? null : NetworkImage(user.avatar),
+        onBackgroundImageError: user.avatar.isEmpty ? null : (_, _) {},
+        child: user.avatar.isEmpty
+            ? const Icon(Icons.person_rounded, color: AppTheme.inkSecondary)
+            : null,
+      ),
+    );
+    if (widget.isPickerMode) return avatar;
+    return Hero(tag: 'avatar_${user.id}', child: avatar);
+  }
+
+  Widget _buildUserCard(UserModel user) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.borderColor),
+        boxShadow: AppTheme.cardShadow,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: () {
           if (widget.isPickerMode) {
-            Navigator.pop(context, user.simulatedNim);
+            Navigator.pop(context, '${user.simulatedNim} - ${user.fullName}');
           } else {
-            // Navigasi ke Layar ke-4: Detail API (Spesifikasi Layar 4)
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -274,6 +328,98 @@ class _UserListScreenState extends State<UserListScreen> {
             );
           }
         },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              _buildAvatar(user),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppTheme.inkPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryLight,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            user.simulatedNim,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      user.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (widget.isPickerMode)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    minimumSize: const Size(64, 36),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(
+                      context,
+                      '${user.simulatedNim} - ${user.fullName}',
+                    );
+                  },
+                  child: const Text('Pilih', style: TextStyle(fontSize: 13)),
+                )
+              else
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.surfaceMuted,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppTheme.inkSecondary,
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
