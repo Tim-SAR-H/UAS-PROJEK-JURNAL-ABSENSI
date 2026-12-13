@@ -123,11 +123,15 @@ Provider dan service menerima versi palsu lewat constructor, sehingga test berja
 
 ## 📸 Screenshot (UAS)
 
-Diambil dari APK release di HP Android (Infinix, Android 14).
+Diambil langsung dari APK release di perangkat Android.
 
-| Splash | Home | Catat Absensi | Daftar Mahasiswa (API) | Detail Mahasiswa |
-|---|---|---|---|---|
-| <img src="docs/screenshots/1_splash.jpg" width="180" alt="Splash" /> | <img src="docs/screenshots/2_home.jpg" width="180" alt="Home" /> | <img src="docs/screenshots/3_form.jpg" width="180" alt="Form catat absensi" /> | <img src="docs/screenshots/4_list.jpg" width="180" alt="Daftar mahasiswa" /> | <img src="docs/screenshots/5_detail.jpg" width="180" alt="Detail mahasiswa" /> |
+| Splash | Login | Home (Absensi Kelas) | Tambah Absensi |
+|---|---|---|---|
+| <img src="docs/screenshots/1_splash.jpg" width="180" alt="Splash" /> | <img src="docs/screenshots/2_login.jpg" width="180" alt="Login" /> | <img src="docs/screenshots/3_home.jpg" width="180" alt="Home Absensi Kelas" /> | <img src="docs/screenshots/4_form.jpg" width="180" alt="Form Tambah Absensi" /> |
+
+| Buat Sesi Pertemuan | Daftar Mahasiswa (API) | Pilih Mahasiswa (Picker) | Konfirmasi Logout |
+|---|---|---|---|
+| <img src="docs/screenshots/5_sesi.jpg" width="180" alt="Buat Sesi Pertemuan" /> | <img src="docs/screenshots/6_mahasiswa.jpg" width="180" alt="Daftar Mahasiswa API" /> | <img src="docs/screenshots/7_picker.jpg" width="180" alt="Pilih Mahasiswa" /> | <img src="docs/screenshots/8_logout.jpg" width="180" alt="Konfirmasi Logout" /> |
 
 ### Screenshot UTS (sebelum upgrade)
 
@@ -184,7 +188,7 @@ $env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:/Users/Public -Djava.io.
 
 ---
 
-## 🔗 Video Presentasi
+## 🔗 Presentasi & Video
 
-- 🎬 **UAS** : _(isi link video UAS di sini sebelum dikumpulkan)_
-- 📁 UTS : [Link Video](https://drive.google.com/drive/folders/17JrUx3zqubZNeFm8PP4xlk9Lfozna0XS?usp=sharing)
+- 🎓 **UAS** : Presentasi langsung di kelas
+- 📁 **UTS** : [Link Video UTS](https://drive.google.com/drive/folders/17JrUx3zqubZNeFm8PP4xlk9Lfozna0XS?usp=sharing)
